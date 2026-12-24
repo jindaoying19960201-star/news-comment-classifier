@@ -3,11 +3,11 @@
 电影评论两层分类器（AI 影评筛选原型）
 ======================================
 任务（对应课程《大数据与人工智能》第16周）：
-  给定一条电影评论，先做情绪分析（正面/负面/中性），再判断参考价值
+  给定一条电影评论，先做情绪分析（正面 / 负面，二分类），再判断参考价值
   （有价值 / 无价值），并支持与大模型输出对比。
 
 两层标签：
-  第一层 情感标签：正面 / 负面 / 中性
+  第一层 情感标签：正面 / 负面（二分类）
   第二层 价值标签：有价值 / 无价值
 
 技术路线（经典机器学习，可解释、可复现）：
@@ -60,7 +60,8 @@ def build_features(train_texts, test_texts):
 # ============ 4. 训练单层分类器 ============
 def train_model(X_train, X_test, y_train, y_test, model_name="逻辑回归"):
     if model_name == "逻辑回归":
-        model = LogisticRegression(max_iter=2000)
+        # class_weight='balanced' 让模型对少数类(如"无价值")更敏感，避免全判多数类
+        model = LogisticRegression(max_iter=2000, class_weight="balanced")
     else:
         model = MultinomialNB()
     model.fit(X_train, y_train)
