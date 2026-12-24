@@ -4,9 +4,5 @@ __pycache__/
 .venv/
 venv/
 
-# 真实数据（不公开上传）
-评论数据.csv
-分类结果清单.csv
-
 # 工作区内部数据
 .workbuddy/
