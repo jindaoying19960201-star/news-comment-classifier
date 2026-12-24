@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>运动康复师匹配度工具</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --line:#e5e9f0;
+    --ink:#1f2937; --sub:#6b7280; --brand:#2563eb; --brand-dark:#1d4ed8;
+    --good:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  header{text-align:center;margin-bottom:26px}
+  header h1{font-size:26px;font-weight:700;letter-spacing:.5px}
+  header p{color:var(--sub);margin-top:8px;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .card h2{font-size:17px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .card h2 .tag{font-size:12px;background:#eef2ff;color:var(--brand);padding:2px 8px;border-radius:20px;font-weight:500}
+  .dim{margin-bottom:18px}
+  .dim .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .dim .name{font-size:14px;font-weight:600}
+  .dim .w{font-size:12px;color:var(--sub)}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{flex:1 1 auto;min-width:72px;text-align:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13px;background:#fafbfc;transition:.15s;user-select:none}
+  .opt:hover{border-color:var(--brand)}
+  .opt.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+  .actions{display:flex;gap:12px;margin-top:20px}
+  .btn{flex:1;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark)}
+  .btn.ghost{background:#f1f3f7;color:var(--ink)}
+  .btn.ghost:hover{background:#e6e9f0}
+  .score{text-align:center;padding:20px 0 6px}
+  .score .num{font-size:52px;font-weight:800;line-height:1}
+  .score .label{color:var(--sub);font-size:13px;margin-top:8px}
+  .verdict{margin-top:14px;padding:14px 16px;border-radius:10px;font-size:14px;background:#f8fafc;border:1px solid var(--line)}
+  .verdict b{color:var(--brand)}
+  .chartbox{position:relative;height:280px;margin-top:10px}
+  .gaps{margin-top:14px}
+  .gaps h3{font-size:14px;margin-bottom:10px}
+  .gap-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .gap-item:last-child{border-bottom:none}
+  .gap-item .lv{flex:0 0 54px;font-weight:700}
+  .lv.high{color:var(--bad)}.lv.mid{color:var(--warn)}.lv.low{color:var(--good)}
+  .actions-list{margin-top:8px}
+  .act{padding:11px 14px;border-left:3px solid var(--brand);background:#f8fafc;border-radius:8px;margin-bottom:10px;font-size:13.5px}
+  .act .p{display:inline-block;font-size:11px;color:#fff;background:var(--brand);border-radius:4px;padding:1px 6px;margin-right:8px;font-weight:600}
+  .foot{text-align:center;color:var(--sub);font-size:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>运动队 / 俱乐部康复师 · 匹配度工具</h1>
+    <p>基于 6 个能力维度，评估你当前离目标的距离，并给出可执行的差距清单</p>
+  </header>
+
+  <div class="grid">
+    <!-- 左：输入 -->
+    <div class="card">
+      <h2>你的现状 <span class="tag">6 个维度</span></h2>
+
+      <div class="dim" data-key="background">
+        <div class="head"><span class="name">① 专业背景</span><span class="w">权重 20%</span></div>
+        <div class="opts">
+          <div class="opt" data-v="0">无相关学历</div>
+          <div class="opt" data-v="35">备考中/跨考中</div>
+          <div class="opt" data-v="70">运动康复在读</div>
+          <div class="opt" data-v="100">已获相关学历</div>
+        </div>
+      </div>
+
+      <div class="dim" data-key="anatomy">
+        <div class="head"><span class="name">② 运动解剖基础</span><span class="w">权重 20%</span></div>
+        <div class="opts">
+          <div class="opt" data-v="15">入门（认骨认肌肉）</div>
+          <div class="opt" data-v="45">一般（知道主要关节肌群）</div>
+          <div class="opt" data-v="75">系统（能分析动作机制）</div>
+          <div class="opt" data-v="100">扎实（损伤机制清楚）</div>
+        </div>
+      </div>
+
+      <div class="dim" data-key="injury">
+        <div class="head"><span class="name">③ 运动损伤知识</span><span class="w">权重 15%</span></div>
+        <div class="opts">
+          <div class="opt" data-v="10">没系统学过</div>
+          <div class="opt" data-v="40">了解常见损伤</div>
+          <div class="opt" data-v="70">能评估处理常见损伤</div>
+          <div class="opt" data-v="100">能制定防护方案</div>
+        </div>
+      </div>
+
+      <div class="dim" data-key="skill">
+        <div class="head"><span class="name">④ 实操技能</span><span class="w">权重 20%</span></div>
+        <div class="opts">
+          <div class="opt" data-v="10">未接触</div>
+          <div class="opt" data-v="40">学过手法/贴扎基础</div>
+          <div class="opt" data-v="70">能独立操作常用手法</div>
+          <div class="opt" data-v="100">熟练手法+运动处方</div>
+        </div>
+      </div>
+
+      <div class="dim" data-key="sport">
+        <div class="head"><span class="name">⑤ 运动/训练经历</span><span class="w">权重 15%</span></div>
+        <div class="opts">
+          <div class="opt" data-v="10">较少</div>
+          <div class="opt" data-v="40">偶尔运动</div>
+          <div class="opt" data-v="70">长期训练背景</div>
+          <div class="opt" data-v="100">有跟队/带训经历</div>
+        </div>
+      </div>
+
+      <div class="dim" data-key="cert">
+        <div class="head"><span class="name">⑥ 证书与资源</span><span class="w">权重 10%</span></div>
+        <div class="opts">
+          <div class="opt" data-v="10">无</div>
+          <div class="opt" data-v="40">有英语/基础证书</div>
+          <div class="opt" data-v="70">有康复相关培训证书</div>
+          <div class="opt" data-v="100">有资质+院校/人脉资源</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" onclick="calc()">计算匹配度</button>
+        <button class="btn ghost" onclick="resetAll()">重置</button>
+      </div>
+    </div>
+
+    <!-- 右：结果 -->
+    <div class="card">
+      <h2>匹配结果</h2>
+      <div class="score">
+        <div class="num" id="scoreNum" style="color:#9ca3af">—</div>
+        <div class="label" id="scoreLabel">请先选择左侧选项，再点击「计算匹配度」</div>
+      </div>
+      <div class="verdict" id="verdict" style="display:none"></div>
+      <div class="chartbox"><canvas id="radar"></canvas></div>
+      <div class="gaps" id="gaps"></div>
+      <div class="actions-list" id="actions"></div>
+    </div>
+  </div>
+
+  <div class="foot">本工具为方向性评估，具体以目标院校招生简章与岗位要求为准</div>
+</div>
+
+<script>
+const DIMS = [
+  {key:'background', name:'专业背景', w:0.20},
+  {key:'anatomy',    name:'运动解剖基础', w:0.20},
+  {key:'injury',     name:'运动损伤知识', w:0.15},
+  {key:'skill',      name:'实操技能', w:0.20},
+  {key:'sport',      name:'运动/训练经历', w:0.15},
+  {key:'cert',       name:'证书与资源', w:0.10},
+];
+let radarChart = null;
+
+// 点击选项
+document.querySelectorAll('.opt').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const dim = el.closest('.dim');
+    dim.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));
+    el.classList.add('on');
+  });
+});
+
+function getVal(key){
+  const dim = document.querySelector(`.dim[data-key="${key}"]`);
+  const on = dim.querySelector('.opt.on');
+  return on ? parseFloat(on.dataset.v) : null;
+}
+
+function resetAll(){
+  document.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));
+  document.getElementById('scoreNum').textContent='—';
+  document.getElementById('scoreNum').style.color='#9ca3af';
+  document.getElementById('scoreLabel').textContent='请先选择左侧选项，再点击「计算匹配度」';
+  document.getElementById('verdict').style.display='none';
+  document.getElementById('gaps').innerHTML='';
+  document.getElementById('actions').innerHTML='';
+  if(radarChart){radarChart.destroy();radarChart=null;}
+}
+
+function calc(){
+  const scores = {};
+  let complete = true;
+  for(const d of DIMS){
+    const v = getVal(d.key);
+    if(v===null){complete=false;break;}
+    scores[d.key]=v;
+  }
+  if(!complete){
+    document.getElementById('scoreNum').textContent='⚠';
+    document.getElementById('scoreNum').style.color='#d97706';
+    document.getElementById('scoreLabel').textContent='请把所有 6 个维度都选完再计算';
+    return;
+  }
+  let total=0;
+  for(const d of DIMS){total += scores[d.key]*d.w;}
+  const pct = Math.round(total);
+
+  const num = document.getElementById('scoreNum');
+  num.textContent = pct + '%';
+  num.style.color = pct>=70?'#16a34a':(pct>=40?'#d97706':'#dc2626');
+  document.getElementById('scoreLabel').textContent = '当前匹配度';
+
+  // 结论
+  const v = document.getElementById('verdict');
+  v.style.display='block';
+  let verdict='';
+  if(pct>=70){verdict='<b>已达入门门槛：</b>你的能力结构已接近运动队康复师的基本要求，可重点关注实操强化和跟队机会，冲刺目标岗位。';}
+  else if(pct>=40){verdict='<b>方向正确、正在爬坡：</b>你已具备一定基础，但距离岗位要求还有明显差距，重点是补齐专业学历 + 实操 + 运动经历这条主线。';}
+  else{verdict='<b>起步阶段：</b>你目前是零基础起跳，这很正常。当前最该做的是把「专业背景 + 运动解剖」这两块地基打牢，其余随考研进程逐步补齐。';}
+  v.innerHTML=verdict;
+
+  // 雷达图
+  const labels = DIMS.map(d=>d.name);
+  const data = DIMS.map(d=>scores[d.key]);
+  drawRadar(labels, data);
+
+  // 差距清单
+  renderGaps(scores, pct);
+  // 行动建议
+  renderActions(scores, pct);
+}
+
+function drawRadar(labels, data){
+  const ctx = document.getElementById('radar').getContext('2d');
+  if(radarChart){radarChart.destroy();}
+  radarChart = new Chart(ctx, {
+    type:'radar',
+    data:{
+      labels:labels,
+      datasets:[{
+        label:'你的得分',
+        data:data,
+        fill:true,
+        backgroundColor:'rgba(37,99,235,0.18)',
+        borderColor:'#2563eb',
+        borderWidth:2,
+        pointBackgroundColor:'#2563eb',
+        pointRadius:4
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      scales:{
+        r:{
+          min:0,max:100,
+          ticks:{stepSize:20,color:'#9ca3af',backdropColor:'transparent',font:{size:10}},
+          grid:{color:'#e5e9f0'},
+          angleLines:{color:'#e5e9f0'},
+          pointLabels:{color:'#374151',font:{size:12}}
+        }
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.r} 分`}}
+      }
+    }
+  });
+}
+
+function renderGaps(scores, pct){
+  const container = document.getElementById('gaps');
+  let html = '<h3>差距清单</h3>';
+  const rows = DIMS.map(d=>({name:d.name, score:scores[d.key], w:d.w}))
+    .sort((a,b)=>a.score-b.score);
+  for(const r of rows){
+    let lv='low', txt='接近达标';
+    if(r.score<40){lv='high';txt='重点短板';}
+    else if(r.score<70){lv='mid';txt='需提升';}
+    html += `<div class="gap-item"><span class="lv ${lv}">${txt}</span><span>${r.name}（${r.score} 分 / 权重 ${Math.round(r.w*100)}%）</span></div>`;
+  }
+  container.innerHTML=html;
+}
+
+function renderActions(scores, pct){
+  const c = document.getElementById('actions');
+  const list=[];
+  // 依据弱项生成建议
+  if(scores.background<70) list.push({p:'P0',t:'锁定考研方向与目标院校：运动康复（体育院校）为主，如北体/上体/武体/成体，查招生简章是否接受跨考生，明确专业课考纲。'});
+  if(scores.anatomy<45) list.push({p:'P0',t:'现在就开始系统补《运动解剖学》《运动生理学》——这是运动康复的地基，建议用院校指定教材 + 网课，先过一遍骨关节肌肉。'});
+  if(scores.injury<40) list.push({p:'P1',t:'补运动损伤学基础：常见损伤（踝扭伤、膝、肩、腰）的评估与处理，可结合临床/跟队案例学。'});
+  if(scores.skill<40) list.push({p:'P1',t:'接触实操：拉伸、肌贴贴扎、运动按摩、体能训练。报一个靠谱的康复/体能培训，或找实习跟队机会上手。'});
+  if(scores.sport<40) list.push({p:'P2',t:'建立自己的运动经历：规律健身/专项训练，最好能接触团队运动，理解运动员的真实需求，这是运动队康复师的隐形门槛。'});
+  if(scores.cert<40) list.push({p:'P2',t:'英语尽早抓（考研硬门槛），同时关注可考的康复相关证书/培训认证，为简历加码。'});
+  if(pct>=70 && list.length===0) list.push({p:'P0',t:'整体已达入门，重点从「补差距」转向「找机会」：争取运动队/俱乐部实习、跟队经历，把能力变成录用筹码。'});
+  if(list.length===0) list.push({p:'P1',t:'继续保持，并持续积累实操与跟队经历。'});
+  let html='<h3>下一步行动建议</h3>';
+  for(const a of list) html += `<div class="act"><span class="p">${a.p}</span>${a.t}</div>`;
+  c.innerHTML=html;
+}
+</script>
+</body>
+</html>
