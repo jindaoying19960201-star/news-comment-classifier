@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-新闻评论两层分类器（AI 新闻应用原型）
+电影评论两层分类器（AI 影评筛选原型）
 ======================================
 任务（对应课程《大数据与人工智能》第16周）：
-  给定一条新闻评论，先做情感分析（正面/负面/中性），再判断新闻线索价值
-  （值得跟进 / 信息不足），并支持与大模型输出对比。
+  给定一条电影评论，先做情绪分析（正面/负面/中性），再判断参考价值
+  （有价值 / 无价值），并支持与大模型输出对比。
 
 两层标签：
   第一层 情感标签：正面 / 负面 / 中性
-  第二层 价值标签：值得跟进 / 信息不足
+  第二层 价值标签：有价值 / 无价值
 
 技术路线（经典机器学习，可解释、可复现）：
   - 特征：TF-IDF + 字符级 n-gram(1~2)
@@ -72,7 +72,7 @@ def train_model(X_train, X_test, y_train, y_test, model_name="逻辑回归"):
 # ============ 5. 两层分类主流程 ============
 def run_two_layer(df, feature_col="脱敏后评论"):
     print("=" * 62)
-    print("新闻评论两层分类器")
+    print("电影评论两层分类器")
     print("=" * 62)
 
     texts = [clean_text(t) for t in df[feature_col]]
@@ -96,7 +96,7 @@ def run_two_layer(df, feature_col="脱敏后评论"):
 
     # ---- 第二层：价值 ----
     y_val = df["价值标签"].tolist()
-    print(f"\n【第二层 · 线索价值】共 {len(texts)} 条")
+    print(f"\n【第二层 · 参考价值】共 {len(texts)} 条")
     print(f"  标签分布: {pd.Series(y_val).value_counts().to_dict()}")
 
     X_tr2, X_te2, y_tr2, y_te2, _ = split(texts, y_val)
@@ -211,8 +211,8 @@ def compare_with_llm(df, models, llm_results_file="大模型结果.json"):
         llm = json.load(f)
 
     agree_emo = agree_val = 0
-    miss = []   # 漏选：模型判"信息不足"但真实/大模型判"值得跟进"
-    wrong = []  # 误选：模型判"值得跟进"但真实是"信息不足"
+    miss = []   # 漏判：模型判"无价值"但真实/大模型判"有价值"
+    wrong = []  # 误判：模型判"有价值"但真实是"无价值"
     n = 0
     for _, row in df.iterrows():
         bid = row["编号"]
@@ -224,10 +224,10 @@ def compare_with_llm(df, models, llm_results_file="大模型结果.json"):
             agree_emo += 1
         if pred["价值"] == llm[bid]["价值"]:
             agree_val += 1
-        # 漏选/误选（以价值标签为准，可自行调整基准）
-        if llm[bid]["价值"] == "值得跟进" and pred["价值"] != "值得跟进":
+        # 漏判/误判（以价值标签为准，可自行调整基准）
+        if llm[bid]["价值"] == "有价值" and pred["价值"] != "有价值":
             miss.append(bid)
-        if llm[bid]["价值"] == "信息不足" and pred["价值"] == "值得跟进":
+        if llm[bid]["价值"] == "无价值" and pred["价值"] == "有价值":
             wrong.append(bid)
 
     print(f"\n{'=' * 62}")
@@ -236,10 +236,10 @@ def compare_with_llm(df, models, llm_results_file="大模型结果.json"):
     print(f"  对比样本数: {n}")
     print(f"  情感一致率: {agree_emo/n:.2%}")
     print(f"  价值一致率: {agree_val/n:.2%}")
-    print(f"  漏选(应跟进却漏): {len(miss)} 条 -> {miss[:10]}")
-    print(f"  误选(不应跟进却选): {len(wrong)} 条 -> {wrong[:10]}")
+    print(f"  漏判(应有价值却漏): {len(miss)} 条 -> {miss[:10]}")
+    print(f"  误判(无价值却判有价值): {len(wrong)} 条 -> {wrong[:10]}")
     return {"一致率_情感": agree_emo/n, "一致率_价值": agree_val/n,
-            "漏选": miss, "误选": wrong}
+            "漏判": miss, "误判": wrong}
 
 
 # ============ 10. 主流程 ============
