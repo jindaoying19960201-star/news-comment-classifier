@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评论半自动采集工具</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#fff; --line:#e5e9f0; --ink:#1f2937; --sub:#6b7280;
+    --brand:#2563eb; --brand-dark:#1d4ed8; --good:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 18px 60px}
+  header{text-align:center;margin-bottom:20px}
+  header h1{font-size:22px;font-weight:700}
+  header p{color:var(--sub);font-size:13px;margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:16px}
+  .card h2{font-size:15px;margin-bottom:12px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--brand)}
+  textarea{min-height:140px;resize:vertical}
+  .hint{font-size:12px;color:var(--sub);margin-top:5px}
+  .btn{padding:11px 20px;border:none;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark)}
+  .btn.ghost{background:#f1f3f7;color:var(--ink)}
+  .btn.ghost:hover{background:#e6e9f0}
+  .btn.good{background:var(--good);color:#fff}
+  .btn.good:hover{background:#15803d}
+  .stat{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+  .stat .box{flex:1;min-width:120px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .stat .num{font-size:26px;font-weight:800;color:var(--brand)}
+  .stat .lab{font-size:12px;color:var(--sub)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+  th{background:#f8fafc;font-weight:600}
+  td.comment{max-width:280px;word-break:break-all}
+  .del{cursor:pointer;color:var(--bad);font-weight:700;background:none;border:none;font-size:14px}
+  .tag-f{font-size:11px;padding:1px 7px;border-radius:10px;background:#eef2ff;color:var(--brand)}
+  .foot{text-align:center;color:var(--sub);font-size:12px;margin-top:20px}
+  .warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px 12px;font-size:13px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>评论半自动采集工具</h1>
+    <p>你只负责复制原始评论，脱敏、编号、填时间、导出 CSV 全自动</p>
+  </header>
+
+  <!-- 配置 -->
+  <div class="card">
+    <h2>① 配置（先填一次）</h2>
+    <div class="row">
+      <div class="field" style="flex:1;min-width:140px">
+        <label>你的来源</label>
+        <select id="source">
+          <option value="豆瓣">豆瓣</option>
+          <option value="猫眼">猫眼</option>
+          <option value="淘票票">淘票票</option>
+          <option value="微博">微博</option>
+        </select>
+      </div>
+      <div class="field" style="flex:1;min-width:140px">
+        <label>原文定位（帖子/新闻/门店标题）</label>
+        <input id="loc" placeholder="如：《某地暴雨红色预警》">
+      </div>
+      <div class="field" style="flex:1;min-width:140px">
+        <label>采集日期</label>
+        <input id="date" type="date">
+      </div>
+    </div>
+    <div class="field">
+      <label>批量粘贴原始评论（每行一条）</label>
+      <textarea id="raw" placeholder="把微博/美团评论区复制的评论贴这里，一行一条，例如：&#10;这个套餐挺值的推拿师手法不错&#10;我朋友做完这个项目皮肤过敏了你们店要负责"></textarea>
+      <div class="hint">支持一次贴几十条，工具会按行拆分、自动去重、自动脱敏、自动编号</div>
+    </div>
+    <div class="row">
+      <button class="btn primary" onclick="addBatch()">加入并处理</button>
+      <button class="btn ghost" onclick="document.getElementById('raw').value=''">清空输入框</button>
+    </div>
+  </div>
+
+  <!-- 统计 -->
+  <div class="stat">
+    <div class="box"><div class="num" id="cntTotal">0</div><div class="lab">当前总条数</div></div>
+    <div class="box"><div class="num" id="cntFollow">0</div><div class="lab">已标「有价值」</div></div>
+    <div class="box"><div class="num" id="cntInsuff">0</div><div class="lab">已标「无价值」</div></div>
+    <div class="box"><div class="num" id="cntDup">0</div><div class="lab">自动去重跳过</div></div>
+  </div>
+
+  <!-- 数据表 -->
+  <div class="card">
+    <h2>② 标注与查看（点表格里标签切换）</h2>
+    <div style="overflow-x:auto">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>编号</th><th>来源</th><th>评论（脱敏后）</th><th>情感</th><th>价值</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="warn" id="emptyTip">还没有数据，先去①粘贴评论。</div>
+  </div>
+
+  <!-- 导出 -->
+  <div class="card">
+    <h2>③ 导出</h2>
+    <div class="row">
+      <button class="btn good" onclick="exportCSV()">导出 CSV</button>
+      <button class="btn ghost" onclick="saveState()">保存进度</button>
+      <button class="btn ghost" onclick="loadState()">读取进度</button>
+    </div>
+    <div class="hint">导出后得到「评论数据.csv」，可直接喂给两层分类器.py 训练。</div>
+  </div>
+
+  <div class="foot">数据只存在你的浏览器里，不会上传。</div>
+</div>
+
+<script>
+// 数据存储
+let records = [];       // {id, source, loc, date, comment, emo, val}
+let seq = 1;            // 序号
+let prefixMap = {豆瓣:'DB', 猫眼:'MY', 淘票票:'TPP', 微博:'WB'};
+
+// 脱敏规则
+const DESENSITIZE = [
+  [/\d{3}-\d{4}-\d{4}/g, '手机号已隐去'],      // 座机
+  [/\b1[3-9]\d{9}\b/g, '手机号已隐去'],          // 手机号
+  [/[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '邮箱已隐去'],
+  [/微信号[:：]?\s*[a-zA-Z0-9_-]{5,}/g, '微信已隐去'],
+  [/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼]?[A-Z][A-Z0-9]{4,6}/g, '车牌已隐去'],
+];
+
+function desensitize(text){
+  let t = text.trim();
+  for(const [re, rep] of DESENSITIZE){
+    t = t.replace(re, rep);
+  }
+  return t;
+}
+
+function genId(source){
+  const p = prefixMap[source] || 'X';
+  const d = (document.getElementById('date').value || new Date().toISOString().slice(0,10)).replace(/-/g,'');
+  return `${p}_${String(seq).padStart(3,'0')}_${d}`;
+}
+
+function addBatch(){
+  const raw = document.getElementById('raw').value;
+  const source = document.getElementById('source').value;
+  const loc = document.getElementById('loc').value || '未标注';
+  const date = document.getElementById('date').value || new Date().toISOString().slice(0,10);
+
+  const lines = raw.split('\n').map(s=>s.trim()).filter(s=>s.length>0);
+  if(lines.length===0){ alert('请先粘贴评论'); return; }
+
+  let added=0, dup=0;
+  const existing = new Set(records.map(r=>r.comment));
+  for(const line of lines){
+    const clean = desensitize(line);
+    if(!clean || clean.length<2) continue;
+    if(existing.has(clean)){ dup++; continue; }
+    existing.add(clean);
+    records.push({
+      id: genId(source), source, loc, date,
+      comment: clean,
+      emo: guessEmo(clean),
+      val: guessVal(clean)
+    });
+    seq++;
+    added++;
+  }
+  document.getElementById('raw').value='';
+  updateStat();
+  render();
+  if(dup>0) alert(`新增 ${added} 条，自动去重跳过 ${dup} 条重复评论。`);
+}
+
+// 简单预标注（供参考，最终以你手点为准）
+function guessEmo(t){
+  const neg=['烂片','垃圾','差','难看','无聊','失望','拖沓','崩','离谱','尴尬','不值','退票','浪费时间','敷衍','空洞','逻辑硬伤'];
+  const pos=['好看','精彩','炸裂','惊艳','值回票价','值得二刷','在线','出彩','感人','震撼','国漫之光','演技在线'];
+  let n=0,p=0;
+  neg.forEach(w=>{if(t.includes(w))n++;});
+  pos.forEach(w=>{if(t.includes(w))p++;});
+  return n>p?'负面':(p>n?'正面':'中性');
+}
+function guessVal(t){
+  // 有价值 = 有实质观点；无价值 = 空洞的情绪表达
+  const fw=['剧情','剧本','逻辑','演技','特效','配乐','摄影','导演','节奏','结局','改编','内核','表演','剪辑','故事'];
+  for(const w of fw){ if(t.includes(w)) return '有价值'; }
+  return '无价值';
+}
+
+function render(){
+  const tb = document.getElementById('tbody');
+  if(records.length===0){
+    tb.innerHTML='';
+    document.getElementById('emptyTip').style.display='block';
+    return;
+  }
+  document.getElementById('emptyTip').style.display='none';
+  tb.innerHTML = records.map((r,i)=>{
+    return `<tr>
+      <td>${r.id}</td>
+      <td>${r.source}</td>
+      <td class="comment">${escapeHtml(r.comment)}</td>
+      <td><span class="tag-f" style="cursor:pointer" onclick="cycleEmo(${i})" title="点击切换">${r.emo}</span></td>
+      <td><span class="tag-f" style="cursor:pointer" onclick="cycleVal(${i})" title="点击切换">${r.val}</span></td>
+      <td><button class="del" onclick="delRec(${i})" title="删除">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function cycleEmo(i){
+  const order=['负面','中性','正面'];
+  const cur=order.indexOf(records[i].emo);
+  records[i].emo=order[(cur+1)%3];
+  render();
+}
+function cycleVal(i){
+  records[i].val = records[i].val==='有价值'?'无价值':'有价值';
+  render();
+}
+function delRec(i){ records.splice(i,1); updateStat(); render(); }
+
+function updateStat(){
+  document.getElementById('cntTotal').textContent = records.length;
+  document.getElementById('cntFollow').textContent = records.filter(r=>r.val==='有价值').length;
+  document.getElementById('cntInsuff').textContent = records.filter(r=>r.val==='无价值').length;
+}
+
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function exportCSV(){
+  if(records.length===0){ alert('没有数据可导出'); return; }
+  const head=['编号','来源','原文定位','采集时间','脱敏后评论','情感标签','价值标签'];
+  const lines=[head.join(',')];
+  for(const r of records){
+    const row=[r.id, r.source, r.loc, r.date, r.comment, r.emo, r.val]
+      .map(v=>'"'+String(v).replace(/"/g,'""')+'"');
+    lines.push(row.join(','));
+  }
+  const csv='\ufeff'+lines.join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='评论数据.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  alert(`已导出 ${records.length} 条到 评论数据.csv`);
+}
+
+function saveState(){
+  localStorage.setItem('collector_records', JSON.stringify(records));
+  localStorage.setItem('collector_seq', String(seq));
+  alert('进度已保存到本浏览器');
+}
+function loadState(){
+  const r=localStorage.getItem('collector_records');
+  if(!r){ alert('没有保存的进度'); return; }
+  records=JSON.parse(r);
+  seq=parseInt(localStorage.getItem('collector_seq')||'1');
+  updateStat();
+  render();
+  alert('已读取 ' + records.length + ' 条');
+}
+
+// 初始化日期
+document.getElementById('date').value = new Date().toISOString().slice(0,10);
+updateStat();
+render();
+</script>
+</body>
+</html>
