@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 新闻评论分类原型 · 情感 + 线索价值</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#fff; --line:#e5e9f0; --ink:#1f2937; --sub:#6b7280;
+    --brand:#2563eb; --brand-dark:#1d4ed8; --neg:#dc2626; --pos:#16a34a; --neu:#d97706;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  header{text-align:center;margin-bottom:24px}
+  header h1{font-size:24px;font-weight:700}
+  header p{color:var(--sub);margin-top:8px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:18px}
+  .card h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  textarea{width:100%;min-height:110px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;resize:vertical;font-family:inherit}
+  textarea:focus{outline:none;border-color:var(--brand)}
+  .row{display:flex;gap:12px;margin-top:12px}
+  .btn{flex:1;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark)}
+  .btn.ghost{background:#f1f3f7;color:var(--ink)}
+  .btn.ghost:hover{background:#e6e9f0}
+  .result{display:none;margin-top:18px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.two{grid-template-columns:1fr}}
+  .box{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fafbfc}
+  .box .tag{font-size:12px;color:var(--sub);margin-bottom:6px}
+  .box .val{font-size:22px;font-weight:800;margin-bottom:4px}
+  .box .conf{font-size:13px;color:var(--sub)}
+  .emo-neg{color:var(--neg)}.emo-pos{color:var(--pos)}.emo-neu{color:var(--neu)}
+  .val-follow{color:var(--pos)}.val-insuff{color:var(--neu)}
+  .llm{display:none;margin-top:14px;padding:14px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:14px}
+  .llm b{color:#9a3412}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px}
+  .demo{margin-top:10px}
+  .demo .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:6px 12px;background:#f1f3f7;border:1px solid var(--line);border-radius:20px;font-size:13px;cursor:pointer;transition:.15s}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .foot{text-align:center;color:var(--sub);font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 新闻评论分类原型</h1>
+    <p>输入一条评论，判断「情感倾向」与「新闻线索价值」，并对比通用大模型的理解</p>
+  </header>
+
+  <div class="card">
+    <h2>① 输入评论</h2>
+    <textarea id="input" placeholder="粘贴一条新闻评论，例如：我们小区地下室已经进水了物业一直不管"></textarea>
+    <div class="demo">
+      <div class="chips">
+        <div class="chip" onclick="setDemo('我们小区地下室已经进水了物业一直不管，希望有人来核实')">例：有线索的负面评论</div>
+        <div class="chip" onclick="setDemo('这种人就该封杀')">例：纯情绪宣泄</div>
+        <div class="chip" onclick="setDemo('政府应急响应很及时，点赞')">例：正面表扬</div>
+        <div class="chip" onclick="setDemo('我朋友就在现场，说确实发生了，可以核实一下')">例：可核实的线索</div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn primary" onclick="analyze()">分析</button>
+      <button class="btn ghost" onclick="reset()">清空</button>
+    </div>
+  </div>
+
+  <div class="card result" id="resultCard">
+    <h2>② 分类结果</h2>
+    <div class="two">
+      <div class="box">
+        <div class="tag">情感倾向</div>
+        <div class="val" id="emoVal">—</div>
+        <div class="conf" id="emoConf"></div>
+      </div>
+      <div class="box">
+        <div class="tag">新闻线索价值</div>
+        <div class="val" id="valVal">—</div>
+        <div class="conf" id="valConf"></div>
+      </div>
+    </div>
+    <div class="llm" id="llmBox"></div>
+  </div>
+
+  <div class="foot">演示原型 · 完整模型训练与对比见 Python 版（两层分类器.py）</div>
+</div>
+
+<script>
+  // 词表规则（演示用简化版，真实版用训练好的模型）
+  const NEG_WORDS = ['可恶','不管','封杀','太差','坑','骗','糟糕','生气','愤怒','投诉','举报','烂','黑心','没人管','推卸','敷衍','该封杀','送医','进水'];
+  const POS_WORDS = ['点赞','很好','棒','感谢','及时','支持','满意','辛苦了','值得','优秀','不错','给力','暖心'];
+  const FOLLOW_WORDS = ['核实','现场','亲眼','认识','经历','我们小区','我们学校','我们公司','我朋友','我同事','可以查','线索','据我所知','确实','是真的','已经','反映','送医','进水','证据','有图'];
+
+  function setDemo(t){ document.getElementById('input').value = t; }
+
+  function analyze(){
+    const text = document.getElementById('input').value.trim();
+    if(!text){ alert('请先输入评论'); return; }
+
+    let neg=0, pos=0;
+    NEG_WORDS.forEach(w=>{ if(text.includes(w)) neg++; });
+    POS_WORDS.forEach(w=>{ if(text.includes(w)) pos++; });
+
+    let emo, emoCls;
+    if(neg>pos){ emo='负面'; emoCls='emo-neg'; }
+    else if(pos>neg){ emo='正面'; emoCls='emo-pos'; }
+    else { emo='中性'; emoCls='emo-neu'; }
+
+    let follow=0;
+    FOLLOW_WORDS.forEach(w=>{ if(text.includes(w)) follow++; });
+    let val = follow>0 ? '值得跟进' : '信息不足';
+    let valCls = follow>0 ? 'val-follow' : 'val-insuff';
+
+    const emoConf = Math.min(0.95, 0.5 + Math.abs(neg-pos)*0.15 + text.length*0.005);
+    const valConf = follow>0 ? Math.min(0.95, 0.55 + follow*0.12) : Math.min(0.9, 0.5 + text.length*0.004);
+
+    const ev = document.getElementById('emoVal');
+    ev.textContent = emo; ev.className = 'val '+emoCls;
+    document.getElementById('emoConf').textContent = '置信度 ' + (emoConf*100).toFixed(1) + '%';
+
+    const vv = document.getElementById('valVal');
+    vv.textContent = val; vv.className = 'val '+valCls;
+    document.getElementById('valConf').textContent = '置信度 ' + (valConf*100).toFixed(1) + '%';
+
+    // 大模型对比（演示说明）
+    const llm = document.getElementById('llmBox');
+    llm.style.display='block';
+    llm.innerHTML = '<b>通用大模型对比：</b>' + llmView(text, emo, val);
+
+    document.getElementById('resultCard').style.display='block';
+  }
+
+  function llmView(text, emo, val){
+    // 模拟"通用大模型"的理解角度：更看重语义，而非关键词
+    let note;
+    if(text.includes('核实') || text.includes('现场') || text.includes('我们')){
+      note = '通用大模型更关注「可核证性」——这条评论提供了具体指向（地点/人物/可查证线索），倾向判为「值得跟进」；本地分类器则主要靠关键词命中。两者在这一点上可能一致，也可能因关键词缺失而分歧。';
+    } else if(text.includes('封杀') || text.includes('可恶')){
+      note = '通用大模型能识别这是「情绪宣泄」，无实质可跟进信息，会判为「信息不足」；本地分类器同样命中情绪词，结论一致。';
+    } else {
+      note = '通用大模型会结合上下文理解，可能补出原文没有的语义；本地分类器仅凭词面，遇到陌生表达可能漏判。这正是两者对比的价值所在。';
+    }
+    return note;
+  }
+
+  function reset(){
+    document.getElementById('input').value='';
+    document.getElementById('resultCard').style.display='none';
+    document.getElementById('llmBox').style.display='none';
+  }
+</script>
+</body>
+</html>
