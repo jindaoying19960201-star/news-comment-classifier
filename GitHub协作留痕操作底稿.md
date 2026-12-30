@@ -12,9 +12,9 @@
 | Issue #1 · 分组切分校验 | ✅ 已建 | https://github.com/jindaoying19960201-star/news-comment-classifier/issues/1 |
 | PR #2（PR-A）· 分组键校验断言 + 近重复取舍 | ✅ 已开、**保持 open 待互审** | https://github.com/jindaoying19960201-star/news-comment-classifier/pull/2 ；改动 `run_eval.py`(+4) 与 `DATA_CARD.md`(+1)，`python run_eval.py` 复算核心指标零差异 |
 | Issue #3 · 分组误差审计与 20 条错例归因 | ✅ 已建并附核对结论 | https://github.com/jindaoying19960201-star/news-comment-classifier/issues/3 |
-| Issue #2 / PR-B · 三档指标口径 | ⬜ 张先杭 | 待其接受邀请后建分支提交 |
-| Issue #4 · 20 条盲测实测与凭证 | ⬜ 张先杭 | 须本人真实打分并保留时间戳凭证 |
-| Issue #5 / PR-C · 课堂意见与终版修订 | ⬜ 两人 | 12/31 课堂记录意见，2027-01-01 18:00 前合入 |
+| Issue #4 · 三档指标口径（✅ 已建） / PR-B | ⬜ 张先杭 | 待其接受邀请后建分支提交，描述写 Closes #4 |
+| Issue #5 · 20 条盲测实测与凭证（✅ 已建） | ⬜ 张先杭 | 用 盲测计时打分器.html 本人真实打分并保留时间戳凭证 |
+| 课堂意见 Issue（待建）/ PR-C · 终版修订 | ⬜ 两人 | 12/31 课堂记录意见，2027-01-01 18:00 前合入 |
 
 ---
 
@@ -38,8 +38,8 @@
 | 成员 | 负责模块 | 对应 Issue | 本人 PR | 互审任务 |
 |---|---|---|---|---|
 | 杨建利 P251012413 | 数据采集与脱敏、按影片分组防泄漏切分、分组误差审计、20 条错例归因 | #1、#3 | **PR-A**：补分组键校验与近重复去重取舍说明 | 审张先杭 **PR-B**，提 1 条实质意见 |
-| 张先杭 P251012373 | 三档阶梯对照、指标口径核对、20 条纯人工 vs 模型辅助盲测实测 | #2、#4 | **PR-B**：补三档分子分母核对表与常见误读提醒 | 审杨建利 **PR-A**，提 1 条实质意见 |
-| 两人共同 | 12/31 课堂意见记录、1/1 18:00 前终版修订 | #5 | **PR-C**：回填盲测结果 + 按课堂意见修订 | 互审确认后合入 |
+| 张先杭 P251012373 | 三档阶梯对照、指标口径核对、20 条纯人工 vs 模型辅助盲测实测 | #4、#5 | **PR-B**：补三档分子分母核对表与常见误读提醒 | 审杨建利 **PR-A**，提 1 条实质意见 |
+| 两人共同 | 12/31 课堂意见记录、1/1 18:00 前终版修订 | 待建 | **PR-C**：回填盲测结果 + 按课堂意见修订 | 互审确认后合入 |
 
 > 每个 PR 都要有**真实文件改动**，不要提空 PR。下面给出的改动点都是不破坏 `python run_eval.py` 核心指标的小而实改动。
 
@@ -66,7 +66,7 @@
 运行 `python run_eval.py`，核心指标（三档 Macro-F1 0.4528 / 0.6142 / 0.7080，混淆矩阵 TN=10 FP=14 FN=6 TP=109）与 `评测结果.json` 保持一致，且输出中可见分组交集为空的校验行。
 ```
 
-### Issue #2 · 三档阶梯对照与指标口径核对（防「准确率假象」）
+### Issue #4 ·（已建）三档阶梯对照与指标口径核对（防「准确率假象」）
 
 - **Assignee**：张先杭
 - **Labels**：`evaluation`、`metrics`
@@ -104,7 +104,7 @@
 20 条错例逐条可回查原文；审计表的分子分母与 `评测结果.json` 一致。
 ```
 
-### Issue #4 · 20 条纯人工 vs 模型辅助盲测实测与凭证归档
+### Issue #5 ·（已建）20 条纯人工 vs 模型辅助盲测实测与凭证归档
 
 - **Assignee**：张先杭
 - **Labels**：`human-eval`、`evidence`
@@ -124,7 +124,7 @@
 表 A 与表 B 的匿名 ID 顺序一致；凭证原始时间戳早于表 B 打分时间；无事后补编。
 ```
 
-### Issue #5 · 12/31 课堂汇报意见汇总与终版修订（2027-01-01 18:00 截止）
+### 课堂意见 Issue（12/31 现场新建） ·意见汇总与终版修订（2027-01-01 18:00 截止）
 
 - **Assignee**：杨建利、张先杭
 - **Labels**：`revision`、`deadline`
@@ -139,7 +139,7 @@
 
 ## 终版修订要求
 1. 于 2027-01-01 18:00 前开修订 PR（PR-C）合入 main；
-2. 同步回填 20 条盲测实测数字与凭证（关联 #4）；
+2. 同步回填 20 条盲测实测数字与凭证（关联 #5）；
 3. 修订 PR 需经对方互审通过后再合并。
 ```
 
@@ -172,16 +172,16 @@ Closes #1
 `python run_eval.py` 复算，核心指标无变化：三档 Macro-F1 0.4528 / 0.6142 / 0.7080，混淆矩阵 TN=10 FP=14 FN=6 TP=109。
 ```
 
-### PR-B · 张先杭提交（关联 `Closes #2`）
+### PR-B · 张先杭提交（关联 `Closes #4`）
 
-- **分支名**：`docs/metric-audit-and-blindtest`（实际改动聚焦 #2 时可用 `docs/metric-denominator-check`）
+- **分支名**：`docs/metric-audit-and-blindtest`（实际改动聚焦 #4 时可用 `docs/metric-denominator-check`）
 - **改动文件**：`MODEL_CARD.md`、`README.md`
-- **标题**：`补三档指标分子分母核对表与准确率误读提醒（Closes #2）`
+- **标题**：`补三档指标分子分母核对表与准确率误读提醒（Closes #4）`
 - **正文**：
 
 ```markdown
 ## 关联 Issue
-Closes #2
+Closes #4
 
 ## 改动内容
 1. `MODEL_CARD.md` 第 3 节：补三档对照的 Precision / Recall 分子分母核对表，逐项对应混淆矩阵条数；
@@ -197,16 +197,16 @@ Closes #2
 所有数字与 `评测结果.json` 一致，`python run_eval.py` 复算无差异。
 ```
 
-### PR-C · 答辩后修订（关联 `Closes #5`，2027-01-01 18:00 前合入）
+### PR-C · 答辩后修订（关联课堂意见 Issue，2027-01-01 18:00 前合入）
 
 - **分支名**：`revision/final-after-class`
 - **改动文件**：按课堂意见确定，至少包含 `MODEL_CARD.md` 第 5 节、`REFORMS精简自查清单.md` 第 8/10 项、`evidence/` 凭证
-- **标题**：`按 12/31 课堂意见修订终版并回填盲测结果（Closes #5）`
+- **标题**：`按 12/31 课堂意见修订终版并回填盲测结果（Closes 课堂意见 Issue）`
 - **正文**：
 
 ```markdown
 ## 关联 Issue
-Closes #5（并关联 #4）
+Closes 课堂意见 Issue（并关联 #5）
 
 ## 课堂意见与处理
 | 意见 | 处理 | 对应文件 |
@@ -290,8 +290,8 @@ Closes #5（并关联 #4）
 
 **方式一：网页操作（最省事，不用装 Git）**
 1. 打开 `https://github.com/jindaoying19960201-star/news-comment-classifier` → 点 `main` 分支下拉框 → 输入分支名 `docs/metric-denominator-check` → 回车创建并切过去；
-2. 点 `MODEL_CARD.md` 右上角铅笔图标，按 Issue #2 补三档分子分母核对表，点 **Commit changes** 提交到当前分支；同样改 `README.md` 补误读提醒；
-3. 点 **Pull requests → New pull request**，base 选 `main`、compare 选刚建的分支，描述粘贴上面 PR-B 模板，关联 `Closes #2`，点 **Create pull request**。
+2. 点 `MODEL_CARD.md` 右上角铅笔图标，按 Issue #4 补三档分子分母核对表，点 **Commit changes** 提交到当前分支；同样改 `README.md` 补误读提醒；
+3. 点 **Pull requests → New pull request**，base 选 `main`、compare 选刚建的分支，描述粘贴上面 PR-B 模板，关联 `Closes #4`，点 **Create pull request**。
 
 **方式二：命令行**
 
@@ -300,12 +300,12 @@ git clone https://github.com/jindaoying19960201-star/news-comment-classifier.git
 cd news-comment-classifier
 git checkout -b docs/metric-denominator-check
 
-# 按 Issue #2 修改 MODEL_CARD.md 与 README.md
+# 按 Issue #4 修改 MODEL_CARD.md 与 README.md
 
 git add -A
 git commit -m "补三档指标分子分母核对表与准确率误读提醒"
 git push -u origin docs/metric-denominator-check
-# 网页打开本仓库 → Compare & pull request，描述粘贴 PR-B 模板，关联 Closes #2
+# 网页打开本仓库 → Compare & pull request，描述粘贴 PR-B 模板，关联 Closes #4
 ```
 
 ### 杨建利：建分支 → 提 PR-A
