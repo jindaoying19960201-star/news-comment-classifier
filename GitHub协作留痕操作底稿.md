@@ -15,7 +15,7 @@
 | 12/31 课堂记修改意见，2027/1/1 18:00 前修订 PR 合入终版 | 修订 PR 关联课堂意见 Issue，合入 main | ⬜ 待答辩后 |
 
 **红线（必须本人操作，不得代做）**：
-1. 张先杭须用**自己的 GitHub 账号** Fork 仓库、建分支、提交、发 PR，不能用杨建利账号代提交。
+1. 张先杭（GitHub 账号 `sky56740`）已受邀成为仓库协作者（write 权限），须用**自己的账号**在本仓库建分支、提交、发 PR（或 Fork 后提 PR），不能用杨建利账号代提交。
 2. 互审意见须由对方账号写在 PR 评论区，不能由本人代写。
 3. 20 条盲测打分与原始时间戳凭证须本人真实完成（见 `盲测操作说明.md`）。
 
@@ -272,27 +272,28 @@ Closes #5（并关联 #4）
 
 ## 6. 操作步骤（Git Bash，实测可用）
 
-### 张先杭：Fork → 建分支 → 提 PR-B
+### 张先杭（sky56740）：接受协作邀请 → 建分支 → 提 PR-B
+
+**先接受邀请**：登录 GitHub 账号 `sky56740`，查邮箱 `3348047572@qq.com` 的邀请邮件，或点右上角通知 → 接受 `jindaoying19960201-star/news-comment-classifier` 的协作邀请。接受后直接在本仓库建分支即可，**不用 Fork**（习惯 Fork 也可以，走法相同）。
+
+**方式一：网页操作（最省事，不用装 Git）**
+1. 打开 `https://github.com/jindaoying19960201-star/news-comment-classifier` → 点 `main` 分支下拉框 → 输入分支名 `docs/metric-denominator-check` → 回车创建并切过去；
+2. 点 `MODEL_CARD.md` 右上角铅笔图标，按 Issue #2 补三档分子分母核对表，点 **Commit changes** 提交到当前分支；同样改 `README.md` 补误读提醒；
+3. 点 **Pull requests → New pull request**，base 选 `main`、compare 选刚建的分支，描述粘贴上面 PR-B 模板，关联 `Closes #2`，点 **Create pull request**。
+
+**方式二：命令行**
 
 ```bash
-# 1. 网页打开仓库点右上角 Fork，Fork 到自己账号下
-# 2. 克隆自己 Fork 的仓库（把 <用户名> 换成张先杭的 GitHub 用户名）
-git clone https://github.com/<用户名>/news-comment-classifier.git
+git clone https://github.com/jindaoying19960201-star/news-comment-classifier.git
 cd news-comment-classifier
-
-# 3. 建分支
 git checkout -b docs/metric-denominator-check
 
-# 4. 按 Issue #2 修改 MODEL_CARD.md 与 README.md（用记事本/VSCode 编辑）
+# 按 Issue #2 修改 MODEL_CARD.md 与 README.md
 
-# 5. 提交、推送
 git add -A
 git commit -m "补三档指标分子分母核对表与准确率误读提醒"
 git push -u origin docs/metric-denominator-check
-
-# 6. 网页打开自己 Fork 的仓库 → Compare & pull request
-#    目标仓库选 jindaoying19960201-star/news-comment-classifier，main 分支
-#    描述粘贴上面 PR-B 模板，关联 Closes #2，点 Create pull request
+# 网页打开本仓库 → Compare & pull request，描述粘贴 PR-B 模板，关联 Closes #2
 ```
 
 ### 杨建利：建分支 → 提 PR-A
