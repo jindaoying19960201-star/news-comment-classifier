@@ -69,6 +69,9 @@ def split_by_movie(rows, seed=SEED):
     test_movies = set(movies[:4])
     dev = [r for r in rows if r["movie"] not in test_movies]
     test = [r for r in rows if r["movie"] in test_movies]
+    # 防泄漏断言：开发集与锁死测试集的影片集合必须无交集
+    overlap = {r["movie"] for r in dev} & {r["movie"] for r in test}
+    assert not overlap, f"分组泄漏：以下影片同时出现在开发集与测试集 -> {sorted(overlap)}"
     return dev, test, sorted(test_movies)
 
 
@@ -143,6 +146,7 @@ def main():
     print("=" * 70)
     print(f"清洗去重后总量: {len(rows)} 条 | 开发集: {len(dev)} 条 ({len({r['movie'] for r in dev})} 部影片)")
     print(f"锁死测试集: {len(test)} 条 / {len(test_movies)} 部陌生影片 -> {test_movies}")
+    print(f"分组校验: 开发集∩测试集影片 = {sorted({r['movie'] for r in dev} & {r['movie'] for r in test})}（空集=无影片泄漏）")
     print(f"测试集标签分布: {dict(Counter(r['val'] for r in test))}")
 
     X_dev = [r["text"] for r in dev]
