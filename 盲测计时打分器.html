@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20 条盲测计时打分器</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1a1f2b;--muted:#667085;--line:#e4e7ec;--brand:#1d4ed8;--brand2:#0f766e;--warn:#b42318;--ok:#067647}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:23px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.steps{display:flex;gap:8px;margin-bottom:18px}
+.step{flex:1;text-align:center;padding:10px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;font-weight:600}
+.step.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.step.done{background:#ecfdf3;border-color:#abefc6;color:var(--ok)}
+.progress{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.bar{height:6px;background:#e9ecf1;border-radius:99px;overflow:hidden;margin-bottom:18px}
+.bar>i{display:block;height:100%;background:var(--brand);width:0;transition:width .2s}
+.bigtext{font-size:20px;line-height:1.7;padding:18px;background:#f9fafb;border:1px solid var(--line);border-radius:10px;margin:12px 0 20px;min-height:96px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:11px 18px;font-size:15px;font-weight:600}
+button:hover{border-color:var(--brand)}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.teal{background:var(--brand2);border-color:var(--brand2);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.opt{display:flex;gap:10px;align-items:center;margin:14px 0 6px;flex-wrap:wrap}
+select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:var(--ink)}
+input[type=text]{flex:1;min-width:220px}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+.warn{background:#fef3f2;border:1px solid #fecdca;color:var(--warn);padding:12px 14px;border-radius:9px;font-size:13px;margin-bottom:16px}
+.okbox{background:#ecfdf3;border:1px solid #abefc6;color:var(--ok);padding:12px 14px;border-radius:9px;font-size:13px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+th{background:#f9fafb}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.stat .b{border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat .n{font-size:22px;font-weight:700}
+.stat .l{font-size:12px;color:var(--muted)}
+pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);border-radius:9px;padding:14px;font:13px/1.7 Consolas,"Microsoft YaHei",monospace}
+#evidence{display:none}
+@media print{
+  body{background:#fff}
+  .wrap>*:not(#evidence){display:none!important}
+  #evidence{display:block!important;border:0;padding:0}
+  #evidence h2{margin-top:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>20 条盲测计时打分器</h1>
+  <div class="sub">固定顺序：先「纯人工」逐条独立判断 → 再「模型辅助」重判 → 最后揭晓答案。所有耗时与时间戳取自本机真实系统时钟，自动留证。</div>
+
+  <div class="steps">
+    <div class="step on" id="s1">① 纯人工（不看模型）</div>
+    <div class="step" id="s2">② 模型辅助重判</div>
+    <div class="step" id="s3">③ 揭晓与对比</div>
+  </div>
+
+  <div class="warn">按真实感觉点，不要回头改上一题。每点一次即锁定一条的真实时间戳与耗时；先完成阶段 ① 才能进入阶段 ②（工具自动校验先后顺序）。</div>
+
+  <div id="stage"></div>
+
+  <div class="card" id="evidence">
+    <h2>盲测原始时间戳凭证（打印或截图保存）</h2>
+    <div id="evHead"></div>
+    <div id="evTable"></div>
+  </div>
+</div>
+
+<script>
+const PUB = [{"idx": 1, "id": "M01", "text": "这么优秀的题材和故事结果表现效果这么差帝王蟹包包子张译怎么演所有人都一个样", "model": "有价值"}, {"idx": 2, "id": "M02", "text": "导演指挥着这对父母交替犯蠢真把我看笑了", "model": "有价值"}, {"idx": 3, "id": "M03", "text": "陈飞宇这次演的马朝阳太令人意外了我还跟朋友反复确认了几遍这个是他本人吧完全颠覆之前的形象", "model": "有价值"}, {"idx": 4, "id": "M04", "text": "4.5精彩程度超过当年的小丑绝对是近年来塑造最成功的DC反派角色唯一的小不足是这部格局有点小了期待下一部正式觉醒", "model": "有价值"}, {"idx": 5, "id": "M05", "text": "故事性很强犯罪类型的电影还是很抗打的最让我意外的是陈飞宇竟然演的很不错", "model": "有价值"}, {"idx": 6, "id": "M06", "text": "不错但当邪恶科学家为女时她就得承担感情线吗他们当然可以感情深厚的同时有分歧但一定要以异性恋的形式吗", "model": "有价值"}, {"idx": 7, "id": "M07", "text": "很精准地从后一个小时开始变成一场大型事故几乎每个情节点都变得极为刻意", "model": "有价值"}, {"idx": 8, "id": "M08", "text": "有点像北京电影学院考研真题让你分析视听语言的作用的那种但就也还是挺有教育意义的", "model": "有价值"}, {"idx": 9, "id": "M09", "text": "上班上多了尤利西斯海上航行那段有种经济下行时期CEO明知要裁员还pua员工冲锋陷阵最后眼睁睁地看着自己的员工一个一个被裁", "model": "有价值"}, {"idx": 10, "id": "M10", "text": "重点不是在讲创伤让人变得暴戾而是突如其来的暴力强行扳开了小女孩发现和感受伤害的闸门", "model": "有价值"}, {"idx": 11, "id": "M11", "text": "特么花了老子十四欧在电影院但整体而言好看又是类joker的反派起源普通人被坏人社会逼疯了", "model": "有价值"}, {"idx": 12, "id": "M12", "text": "还可以不难看李晨和张译的合体挺难得最后的爆破案阵容强大", "model": "无价值"}, {"idx": 13, "id": "M13", "text": "梦魇无处不在表现得很到位但是剧情设置太多bug", "model": "有价值"}, {"idx": 14, "id": "M14", "text": "我真不行了这才是真正的后室感觉被锁在卖电视机的展厅里面被迫观看了三小时登味大作", "model": "有价值"}, {"idx": 15, "id": "M15", "text": "用后现代的ptsd精神虚无信仰挣扎礼崩乐坏去诠释刚从蒙昧中醒来的古典浪漫没劲欣赏不来奥德修斯和马特达蒙真的一点都不搭", "model": "有价值"}, {"idx": 16, "id": "M16", "text": "问题在于孩子是怎样去看的孩子的眼睛未必就是手持晃动浅焦ta们有时比成人看得更远更久", "model": "有价值"}, {"idx": 17, "id": "M17", "text": "前一小时三星平稳有潜在可能性的叙事电影", "model": "有价值"}, {"idx": 18, "id": "M18", "text": "这个年代看一部节奏如此正常的商业片简直是奢侈哥谭人才辈出", "model": "有价值"}, {"idx": 19, "id": "M19", "text": "男主简直狐狸精来的明明五官长得平平无奇但是动起来帅惨了一颦一笑透着fragile的魅力很性感", "model": "有价值"}, {"idx": 20, "id": "M20", "text": "张译完全还原了崔寻的原型人物让人物从工作习惯身体状态和长期积累中自然生长出来", "model": "有价值"}];
+const SECRET_B64 = "W3siaWQiOiAiTTAxIiwgInRydXRoIjogIuacieS7t+WAvCIsICJwcm9iIjogMC45OTIsICJvcmlnIjogIkRCXzQ2NiIsICJtb3ZpZSI6ICLnpZ7mjqLkuYvnl5Xov7kifSwgeyJpZCI6ICJNMDIiLCAidHJ1dGgiOiAi5peg5Lu35YC8IiwgInByb2IiOiAwLjk5NiwgIm9yaWciOiAiREJfMjM3IiwgIm1vdmllIjogIuebruWHu+iAhee6pueRn+iKrCJ9LCB7ImlkIjogIk0wMyIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDEuMCwgIm9yaWciOiAiREJfNDc2IiwgIm1vdmllIjogIuelnuaOouS5i+eXlei/uSJ9LCB7ImlkIjogIk0wNCIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDEuMCwgIm9yaWciOiAiREJfMDkwIiwgIm1vdmllIjogIuazpemdouS6uiJ9LCB7ImlkIjogIk0wNSIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDAuOTk4LCAib3JpZyI6ICJEQl80NzEiLCAibW92aWUiOiAi56We5o6i5LmL55eV6L+5In0sIHsiaWQiOiAiTTA2IiwgInRydXRoIjogIuacieS7t+WAvCIsICJwcm9iIjogMC45OSwgIm9yaWciOiAiREJfMDk3IiwgIm1vdmllIjogIuazpemdouS6uiJ9LCB7ImlkIjogIk0wNyIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDAuOTk5LCAib3JpZyI6ICJEQl8yMzMiLCAibW92aWUiOiAi55uu5Ye76ICF57qm55Gf6IqsIn0sIHsiaWQiOiAiTTA4IiwgInRydXRoIjogIuacieS7t+WAvCIsICJwcm9iIjogMC45OTksICJvcmlnIjogIkRCXzIyMSIsICJtb3ZpZSI6ICLnm67lh7vogIXnuqbnkZ/oiqwifSwgeyJpZCI6ICJNMDkiLCAidHJ1dGgiOiAi5pyJ5Lu35YC8IiwgInByb2IiOiAwLjk4NCwgIm9yaWciOiAiREJfMTcwIiwgIm1vdmllIjogIuWlpeW+t+i1myJ9LCB7ImlkIjogIk0xMCIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDEuMCwgIm9yaWciOiAiREJfMjMwIiwgIm1vdmllIjogIuebruWHu+iAhee6pueRn+iKrCJ9LCB7ImlkIjogIk0xMSIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDAuOTk3LCAib3JpZyI6ICJEQl8wODIiLCAibW92aWUiOiAi5rOl6Z2i5Lq6In0sIHsiaWQiOiAiTTEyIiwgInRydXRoIjogIuacieS7t+WAvCIsICJwcm9iIjogMC43OTUsICJvcmlnIjogIkRCXzQ3MCIsICJtb3ZpZSI6ICLnpZ7mjqLkuYvnl5Xov7kifSwgeyJpZCI6ICJNMTMiLCAidHJ1dGgiOiAi5pyJ5Lu35YC8IiwgInByb2IiOiAwLjk4OSwgIm9yaWciOiAiREJfMjIyIiwgIm1vdmllIjogIuebruWHu+iAhee6pueRn+iKrCJ9LCB7ImlkIjogIk0xNCIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDAuOTk5LCAib3JpZyI6ICJEQl8xNzYiLCAibW92aWUiOiAi5aWl5b636LWbIn0sIHsiaWQiOiAiTTE1IiwgInRydXRoIjogIuacieS7t+WAvCIsICJwcm9iIjogMS4wLCAib3JpZyI6ICJEQl8xODQiLCAibW92aWUiOiAi5aWl5b636LWbIn0sIHsiaWQiOiAiTTE2IiwgInRydXRoIjogIuacieS7t+WAvCIsICJwcm9iIjogMC45OTgsICJvcmlnIjogIkRCXzIxNyIsICJtb3ZpZSI6ICLnm67lh7vogIXnuqbnkZ/oiqwifSwgeyJpZCI6ICJNMTciLCAidHJ1dGgiOiAi5pyJ5Lu35YC8IiwgInByb2IiOiAwLjk5MiwgIm9yaWciOiAiREJfMjM1IiwgIm1vdmllIjogIuebruWHu+iAhee6pueRn+iKrCJ9LCB7ImlkIjogIk0xOCIsICJ0cnV0aCI6ICLmnInku7flgLwiLCAicHJvYiI6IDAuOTk5LCAib3JpZyI6ICJEQl8xMTIiLCAibW92aWUiOiAi5rOl6Z2i5Lq6In0sIHsiaWQiOiAiTTE5IiwgInRydXRoIjogIuacieS7t+WAvCIsICJwcm9iIjogMC45OTksICJvcmlnIjogIkRCXzA5OSIsICJtb3ZpZSI6ICLms6XpnaLkuroifSwgeyJpZCI6ICJNMjAiLCAidHJ1dGgiOiAi5pyJ5Lu35YC8IiwgInByb2IiOiAxLjAsICJvcmlnIjogIkRCXzQ2MyIsICJtb3ZpZSI6ICLnpZ7mjqLkuYvnl5Xov7kifV0=";
+const SECRET = JSON.parse(decodeURIComponent(escape(atob(SECRET_B64))));
+const SMAP = {}; SECRET.forEach(x => SMAP[x.id] = x);
+const N = PUB.length;
+
+let phase = 1, pos = 0, t0 = 0, recA = [], recB = [];
+const fmt = ms => { const d = new Date(ms); const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stage = document.getElementById('stage');
+
+function setHeader(){
+  for(let i=1;i<=3;i++){
+    const el = document.getElementById('s'+i);
+    el.className = 'step ' + (i===phase?'on':(i<phase?'done':''));
+  }
+}
+
+function downloadCSV(name, header, rows){
+  const q = v => `"${String(v==null?'':v).replace(/"/g,'""')}"`;
+  const csv = '\ufeff' + [header.join(','), ...rows.map(r=>r.map(q).join(','))].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function render(){
+  setHeader();
+  if(phase===1) return renderPhase1();
+  if(phase===2) return renderPhase2();
+  return renderPhase3();
+}
+
+function renderPhase1(){
+  if(pos>=N){
+    const start = fmt(Date.parse(recA[0].ts)), end = fmt(Date.parse(recA[N-1].ts));
+    stage.innerHTML = `<div class="card">
+      <div class="okbox">阶段 ① 完成：20 条纯人工判断已记录。开始 ${start}，结束 ${end}。</div>
+      <div class="btns"><button class="primary" onclick="startPhase2()">进入阶段 ② 模型辅助重判</button>
+      <button onclick="exportA()">导出 表A_已填.csv</button>
+      <button onclick="printEvidence()">打印/保存当前凭证</button></div>
+      <div class="hint">请至少先导出一次表 A，再进入阶段 ②；时间戳顺序由工具自动校验。</div></div>`;
+    return;
+  }
+  const it = PUB[pos];
+  t0 = Date.now();
+  stage.innerHTML = `<div class="card">
+    <div class="progress"><span>阶段 ① · 纯人工独立判断</span><span>第 ${pos+1} / ${N} 条 · ${it.id}</span></div>
+    <div class="bar"><i style="width:${pos/N*100}%"></i></div>
+    <div class="hint">只看评论正文，判断它是否含实质参考价值（有具体观点、剧情/角色/镜头/技术分析 = 有价值；纯情绪、空洞好评差评 = 无价值）。</div>
+    <div class="bigtext">${esc(it.text)}</div>
+    <div class="btns">
+      <button class="primary" onclick="pickA('有价值')">有价值</button>
+      <button class="teal" onclick="pickA('无价值')">无价值</button>
+    </div></div>`;
+}
+
+function pickA(v){
+  const t1 = Date.now();
+  recA.push({idx:PUB[pos].idx, id:PUB[pos].id, text:PUB[pos].text, label:v,
+             sec:((t1-t0)/1000).toFixed(1), ts:fmt(t1), ms:t1});
+  pos++; render();
+}
+
+function exportA(){
+  downloadCSV('盲测表A_已填.csv',
+    ['序号','匿名ID','评论正文','纯人工判断(有价值/无价值)','判断耗时(秒)','判断时间戳'],
+    recA.map(r=>[r.idx,r.id,r.text,r.label,r.sec,r.ts]));
+}
+
+function startPhase2(){
+  if(recA.length!==N){ alert('阶段 ① 尚未完成'); return; }
+  phase=2; pos=0; render();
+}
+
+function renderPhase2(){
+  if(pos>=N){
+    const start = fmt(Date.parse(recB[0].ts)), end = fmt(Date.parse(recB[N-1].ts));
+    stage.innerHTML = `<div class="card">
+      <div class="okbox">阶段 ② 完成：20 条辅助后判断已记录。开始 ${start}，结束 ${end}。</div>
+      <div class="hint">时间戳校验：阶段 ② 开始 ${start} 晚于阶段 ① 结束 ${fmt(Date.parse(recA[N-1].ts))} ✓</div>
+      <div class="btns"><button class="primary" onclick="phase=3;render()">进入阶段 ③ 揭晓与对比</button>
+      <button onclick="exportB()">导出 表B_已填.csv</button>
+      <button onclick="printEvidence()">打印/保存完整凭证</button></div></div>`;
+    return;
+  }
+  const it = PUB[pos];
+  t0 = Date.now();
+  const prev = recA[pos].label;
+  stage.innerHTML = `<div class="card">
+    <div class="progress"><span>阶段 ② · 看模型建议后重判</span><span>第 ${pos+1} / ${N} 条 · ${it.id}</span></div>
+    <div class="bar"><i style="width:${pos/N*100}%"></i></div>
+    <div class="bigtext">${esc(it.text)}</div>
+    <div class="okbox" style="margin:0 0 14px">模型建议：<b>${esc(it.model)}</b>　｜　你阶段 ① 的判断：${esc(prev)}</div>
+    <div class="opt"><label>与阶段 ① 相比：</label>
+      <select id="dif"><option value="无">无变化</option><option value="盲信偏差">盲信偏差（被模型带偏）</option><option value="人工纠偏">人工纠偏（纠正了模型）</option></select>
+      <input type="text" id="note" placeholder="具体说明（如涉及盲信偏差/人工纠偏请填写原因）">
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button class="primary" onclick="pickB('有价值')">有价值</button>
+      <button class="teal" onclick="pickB('无价值')">无价值</button>
+    </div></div>`;
+}
+
+function pickB(v){
+  const t1 = Date.now();
+  recB.push({idx:PUB[pos].idx, id:PUB[pos].id, text:PUB[pos].text, model:PUB[pos].model,
+             label:v, sec:((t1-t0)/1000).toFixed(1), ts:fmt(t1), ms:t1,
+             dif:document.getElementById('dif').value, note:document.getElementById('note').value});
+  pos++; render();
+}
+
+function exportB(){
+  downloadCSV('盲测表B_已填.csv',
+    ['序号','匿名ID','评论正文','模型建议','辅助后判断(有价值/无价值)','辅助后耗时(秒)','盲信偏差/人工纠偏','具体说明','真实标签(盲测结束后揭晓)'],
+    recB.map(r=>[r.idx,r.id,r.text,r.model,r.label,r.sec,r.dif,r.note,SMAP[r.id].truth]));
+}
+
+function acc(pairs){ return (pairs.filter(x=>x.pred===x.truth).length/pairs.length*100).toFixed(1)+'%'; }
+function avg(arr){ return (arr.reduce((a,b)=>a+Number(b),0)/arr.length).toFixed(1); }
+
+function renderPhase3(){
+  const rows = recA.map((a,i)=>({id:a.id, a:a.label, b:recB[i].label, model:recB[i].model,
+                                truth:SMAP[a.id].truth, dif:recB[i].dif, note:recB[i].note,
+                                secA:a.sec, secB:recB[i].sec}));
+  const accA = acc(rows.map(r=>({pred:r.a,truth:r.truth})));
+  const accB = acc(rows.map(r=>({pred:r.b,truth:r.truth})));
+  const accM = acc(rows.map(r=>({pred:r.model,truth:r.truth})));
+  const changed = rows.filter(r=>r.a!==r.b);
+  const tA = fmt(Date.parse(recA[0].ts)) + ' ~ ' + fmt(Date.parse(recA[N-1].ts));
+  const tB = fmt(Date.parse(recB[0].ts)) + ' ~ ' + fmt(Date.parse(recB[N-1].ts));
+  const orderOK = Date.parse(recB[0].ts) > Date.parse(recA[N-1].ts);
+
+  stage.innerHTML = `<div class="card">
+    <div class="okbox">揭晓完成。顺序校验：${orderOK?'阶段 ② 开始晚于阶段 ① 结束 ✓':'⚠ 顺序异常，请检查'}</div>
+    <div class="stat">
+      <div class="b"><div class="n">${accA}</div><div class="l">纯人工准确率</div></div>
+      <div class="b"><div class="n">${accB}</div><div class="l">模型辅助后准确率</div></div>
+      <div class="b"><div class="n">${accM}</div><div class="l">模型建议本身准确率</div></div>
+      <div class="b"><div class="n">${avg(recA.map(r=>r.sec))}s / ${avg(recB.map(r=>r.sec))}s</div><div class="l">平均耗时（人工 / 辅助）</div></div>
+      <div class="b"><div class="n">${recA.reduce((s,r)=>s+Number(r.sec),0).toFixed(1)}s / ${recB.reduce((s,r)=>s+Number(r.sec),0).toFixed(1)}s</div><div class="l">总耗时（人工 / 辅助）</div></div>
+    </div>
+    <div class="hint">阶段 ① 时间：${tA}　｜　阶段 ② 时间：${tB}</div>
+    <h3>重判变化（${changed.length} 条）</h3>
+    <table><tr><th>匿名ID</th><th>纯人工</th><th>模型建议</th><th>辅助后</th><th>真实</th><th>类型</th><th>说明</th></tr>
+    ${changed.map(r=>`<tr><td>${r.id}</td><td>${r.a}</td><td>${r.model}</td><td>${r.b}</td><td>${r.truth}</td><td>${esc(r.dif)}</td><td>${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="7">本轮无重判变化</td></tr>'}</table>
+    <div class="btns" style="margin-top:16px">
+      <button class="primary" onclick="exportA()">导出 表A_已填.csv</button>
+      <button class="primary" onclick="exportB()">导出 表B_已填.csv</button>
+      <button onclick="printEvidence()">打印/保存完整凭证</button>
+    </div>
+    <h3 style="margin-top:20px">可直接粘贴进 MODEL_CARD.md 第 5 节的结论段</h3>
+    <pre id="mdOut"></pre>
+  </div>`;
+
+  const md = [
+    `- **实验设置**：从锁死测试集用固定随机种子 42 抽取 20 条匿名样本，生成 \`盲测表A_纯人工.csv\`（不含模型建议）与 \`盲测表B_模型辅助.csv\`（含模型建议）；先由测试者纯人工独立判断并记录耗时与时间戳（${tA}），再查看模型建议重判（${tB}）；\`盲测答案_核对用.csv\` 供盲测结束后揭晓真实标签，防止事后补编。`,
+    `- **结果对比**：纯人工准确率 **${accA}**（平均每条 ${avg(recA.map(r=>r.sec))} 秒，总 ${recA.reduce((s,r)=>s+Number(r.sec),0).toFixed(1)} 秒）；模型辅助后准确率 **${accB}**（平均每条 ${avg(recB.map(r=>r.sec))} 秒，总 ${recB.reduce((s,r)=>s+Number(r.sec),0).toFixed(1)} 秒）；模型建议本身准确率 ${accM}。原始时间戳凭证已归档（阶段 ② 开始晚于阶段 ① 结束，顺序校验通过）。`,
+    `- **典型案例**：${changed.length? changed.map(r=>`${r.id}（纯人工「${r.a}」→ 模型建议「${r.model}」→ 辅助后「${r.b}」，真实「${r.truth}」，${r.dif}${r.note?'：'+r.note:''}）`).join('；') : '本轮 20 条中纯人工与辅助后判断一致，未出现重判变化；模型建议本身准确率见上，盲信风险已在边界清单中说明。'}`
+  ].join('\n');
+  document.getElementById('mdOut').textContent = md;
+
+  // 凭证区
+  document.getElementById('evHead').innerHTML = `<p><b>阶段 ① 纯人工</b>：${tA}（20 条）</p>
+    <p><b>阶段 ② 模型辅助</b>：${tB}（20 条）</p>
+    <p><b>顺序校验</b>：${orderOK?'阶段 ② 开始时间晚于阶段 ① 结束时间，通过 ✓':'顺序异常'}</p>
+    <p><b>原始凭证说明</b>：本表由本机浏览器在系统时钟下逐条实时记录，先完成阶段 ① 才能进入阶段 ②；截图或打印本页即原始打分凭证。</p>`;
+  const all = recA.map((a,i)=>({ph:'①纯人工', ts:a.ts, sec:a.sec, id:a.id, lab:a.label, b:recB[i]}));
+  document.getElementById('evTable').innerHTML = `<table>
+    <tr><th>阶段</th><th>匿名ID</th><th>判断时间戳</th><th>耗时(秒)</th><th>判断</th><th>阶段②时间戳</th><th>阶段②耗时</th><th>阶段②判断</th><th>变化</th></tr>
+    ${all.map(x=>`<tr><td>${x.ph}</td><td>${x.id}</td><td>${x.ts}</td><td>${x.sec}</td><td>${x.lab}</td><td>${x.b?x.b.ts:'-'}</td><td>${x.b?x.b.sec:'-'}</td><td>${x.b?x.b.label:'-'}</td><td>${x.b?esc(x.b.dif):'-'}</td></tr>`).join('')}
+  </table>`;
+}
+
+function printEvidence(){
+  renderEvidenceOnly();
+  window.print();
+}
+function renderEvidenceOnly(){
+  if(!recA.length) return;
+  const tA = fmt(Date.parse(recA[0].ts)) + ' ~ ' + fmt(Date.parse(recA[recA.length-1].ts));
+  const doneB = recB.length===N;
+  const tB = doneB ? (fmt(Date.parse(recB[0].ts)) + ' ~ ' + fmt(Date.parse(recB[N-1].ts))) : '未开始';
+  const orderOK = doneB && Date.parse(recB[0].ts) > Date.parse(recA[N-1].ts);
+  document.getElementById('evHead').innerHTML = `<p><b>阶段 ① 纯人工</b>：${tA}（${recA.length} 条）</p>
+    <p><b>阶段 ② 模型辅助</b>：${tB}</p>
+    <p><b>顺序校验</b>：${doneB?(orderOK?'阶段 ② 开始时间晚于阶段 ① 结束时间，通过 ✓':'顺序异常'):'待阶段 ② 完成后校验'}</p>
+    <p><b>原始凭证说明</b>：本表由本机浏览器在系统时钟下逐条实时记录，先完成阶段 ① 才能进入阶段 ②；截图或打印本页即原始打分凭证。</p>`;
+  document.getElementById('evTable').innerHTML = `<table>
+    <tr><th>阶段</th><th>匿名ID</th><th>判断时间戳</th><th>耗时(秒)</th><th>判断</th><th>阶段②时间戳</th><th>阶段②耗时</th><th>阶段②判断</th><th>变化</th></tr>
+    ${recA.map((a,i)=>`<tr><td>①纯人工</td><td>${a.id}</td><td>${a.ts}</td><td>${a.sec}</td><td>${a.label}</td><td>${doneB?recB[i].ts:'-'}</td><td>${doneB?recB[i].sec:'-'}</td><td>${doneB?recB[i].label:'-'}</td><td>${doneB?esc(recB[i].dif):'-'}</td></tr>`).join('')}
+  </table>`;
+}
+
+render();
+</script>
+</body>
+</html>
