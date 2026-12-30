@@ -88,7 +88,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:30px}
 <body>
 <header>
   <div class="h-in">
-    <div class="badge">《大数据与人工智能》期末项目 · 新闻学 · 2 人小组</div>
+    <div class="badge">《大数据与人工智能》期末项目 · 新闻学 · 2 人小组（杨建利、张先杭）</div>
     <h1>电影评论情绪与价值分类器</h1>
     <p>从豆瓣公开短评区逐条复制采集真实影评，经脱敏、稳定编号与人工标注，训练两层分类器：先判情绪（正面 / 负面），再判参考价值（有价值 / 无价值），并与通用大模型对比。打开本页即可演示、抽检、按编号回查。</p>
     <div class="h-links">
@@ -100,8 +100,11 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:30px}
 </header>
 
 <div class="wrap">
+  <div style="background:#fff4d6;border:1px solid #e6b800;border-radius:10px;padding:12px 16px;margin:18px 0;font-size:14px;line-height:1.6;color:#5c4300">
+    <strong>版本提示：</strong>本页为早期随机切分（8:2）版本的交互演示，仅用于实时体验与编号回查，<strong>不作为最终评测依据</strong>。最终报告以 <code>MODEL_CARD.md</code>、<code>DATA_CARD.md</code> 与 <code>run_eval.py</code> 为准（按影片分组防泄漏切分、锁死 4 部陌生影片测试集、三档阶梯对照、Macro-F1 0.7080）。
+  </div>
   <div class="stats">
-    <div class="stat"><div class="num">617</div><div class="lab">真实影评样本</div><div class="sub">14 部影片 · 脱敏编号 DB_001~617</div></div>
+    <div class="stat"><div class="num">617</div><div class="lab">真实影评样本</div><div class="sub">19 部影片 · 脱敏编号 DB_001~617</div></div>
     <div class="stat"><div class="num">64.5%</div><div class="lab">情绪二分类准确率</div><div class="sub">逻辑回归 · 正面/负面</div></div>
     <div class="stat"><div class="num">83.1%</div><div class="lab">价值判断准确率</div><div class="sub">有价值召回率 96%</div></div>
     <div class="stat"><div class="num">2 层</div><div class="lab">TF-IDF + 双模型</div><div class="sub">逻辑回归 / 朴素贝叶斯</div></div>
@@ -129,7 +132,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:30px}
   </section>
 
   <section id="eval">
-    <div class="sec-h"><span class="sec-n">2</span><h2>真实评估结果</h2></div>
+    <div class="sec-h"><span class="sec-n">2</span><h2>早期版本评估结果（随机切分，仅作对照）</h2></div>
     <div class="sec-d">8:2 分层拆分训练集/测试集（stratify，随机种子 42），TF-IDF + 字符级 n-gram（1~2 字）特征，class_weight='balanced' 对抗类别不平衡。测试集 124 条。</div>
     <div class="grid2">
       <div class="mini">

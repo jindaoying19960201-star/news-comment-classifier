@@ -67,7 +67,7 @@
         </select>
       </div>
       <div class="field" style="flex:1;min-width:140px">
-        <label>原文定位（帖子/新闻/门店标题）</label>
+        <label>原文定位（电影名）</label>
         <input id="loc" placeholder="如：《某地暴雨红色预警》">
       </div>
       <div class="field" style="flex:1;min-width:140px">
@@ -149,8 +149,7 @@ function desensitize(text){
 
 function genId(source){
   const p = prefixMap[source] || 'X';
-  const d = (document.getElementById('date').value || new Date().toISOString().slice(0,10)).replace(/-/g,'');
-  return `${p}_${String(seq).padStart(3,'0')}_${d}`;
+  return `${p}_${String(seq).padStart(3,'0')}`;
 }
 
 function addBatch(){
@@ -184,14 +183,14 @@ function addBatch(){
   if(dup>0) alert(`新增 ${added} 条，自动去重跳过 ${dup} 条重复评论。`);
 }
 
-// 简单预标注（供参考，最终以你手点为准）
+// 简单预标注（供参考，最终以本组成员人工确认为准）
 function guessEmo(t){
   const neg=['烂片','垃圾','差','难看','无聊','失望','拖沓','崩','离谱','尴尬','不值','退票','浪费时间','敷衍','空洞','逻辑硬伤'];
   const pos=['好看','精彩','炸裂','惊艳','值回票价','值得二刷','在线','出彩','感人','震撼','国漫之光','演技在线'];
   let n=0,p=0;
   neg.forEach(w=>{if(t.includes(w))n++;});
   pos.forEach(w=>{if(t.includes(w))p++;});
-  return n>p?'负面':(p>n?'正面':'中性');
+  return n>p?'负面':'正面';
 }
 function guessVal(t){
   // 有价值 = 有实质观点；无价值 = 空洞的情绪表达
@@ -221,9 +220,9 @@ function render(){
 }
 
 function cycleEmo(i){
-  const order=['负面','中性','正面'];
+  const order=['负面','正面'];
   const cur=order.indexOf(records[i].emo);
-  records[i].emo=order[(cur+1)%3];
+  records[i].emo=order[(cur+1)%2];
   render();
 }
 function cycleVal(i){
