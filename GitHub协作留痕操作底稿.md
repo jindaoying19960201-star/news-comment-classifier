@@ -2,7 +2,19 @@
 
 > 仓库：`https://github.com/jindaoying19960201-star/news-comment-classifier`
 > 小组：杨建利 P251012413、张先杭 P251012373
-> 核查时间：2026-12-30；当前仓库已有 20 个文件，**Issue 与 PR 数量均为 0**，现有提交全部来自杨建利账号。
+> 核查时间：2026-12-30；仓库已有 20 个以上文件。协作留痕进度见下节，**所有 Issue / PR / 互审意见 / 盲测凭证均须由对应成员本人账号产生，不得代编**。
+
+## 当前进度（2026-12-31 00:05 更新）
+
+| 项 | 状态 | 链接 / 说明 |
+|---|---|---|
+| 协作者邀请 | ✅ 已发出 | `sky56740`（张先杭，write 权限），待其接受邀请 |
+| Issue #1 · 分组切分校验 | ✅ 已建 | https://github.com/jindaoying19960201-star/news-comment-classifier/issues/1 |
+| PR #2（PR-A）· 分组键校验断言 + 近重复取舍 | ✅ 已开、**保持 open 待互审** | https://github.com/jindaoying19960201-star/news-comment-classifier/pull/2 ；改动 `run_eval.py`(+4) 与 `DATA_CARD.md`(+1)，`python run_eval.py` 复算核心指标零差异 |
+| Issue #3 · 分组误差审计与 20 条错例归因 | ✅ 已建并附核对结论 | https://github.com/jindaoying19960201-star/news-comment-classifier/issues/3 |
+| Issue #2 / PR-B · 三档指标口径 | ⬜ 张先杭 | 待其接受邀请后建分支提交 |
+| Issue #4 · 20 条盲测实测与凭证 | ⬜ 张先杭 | 须本人真实打分并保留时间戳凭证 |
+| Issue #5 / PR-C · 课堂意见与终版修订 | ⬜ 两人 | 12/31 课堂记录意见，2027-01-01 18:00 前合入 |
 
 ---
 
